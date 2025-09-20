@@ -1,0 +1,134 @@
+{% extends 'layout_admin_simple.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block head_css %}
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+    <style>
+        .chart-container { position: relative; height: 90vh; }
+        .donut-chart-container { position: relative; height: 300px; }
+        .kpi-card { text-align: center; }
+        .kpi-card .value { font-size: 2.25rem; font-weight: 700; }
+        .kpi-card .label { font-size: 1rem; color: #6c757d; margin-top: 0.5rem; }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="display-6">{{ title }}</h1>
+            <p class="text-muted">{{ description }}</p>
+        </div>
+    </div>
+    
+    <div class="row mb-4">
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 kpi-card"> <div class="card-body d-flex flex-column justify-content-center"> <div class="value text-success">{{ summary.highest_province.provinsi if summary else 'N/A' }}</div> <div class="label">Peringkat Teratas</div> </div> </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 kpi-card"> <div class="card-body d-flex flex-column justify-content-center"> <div class="value text-danger">{{ summary.lowest_province.provinsi if summary else 'N/A' }}</div> <div class="label">Peringkat Terbawah</div> </div> </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 kpi-card"> <div class="card-body d-flex flex-column justify-content-center"> <div class="value">{{ summary.most_common_code if summary else 'N/A' }}</div> <div class="label">Kategori Paling Umum (Kode)</div> </div> </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-lg-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header">Distribusi Kategori</div>
+                <div class="card-body donut-chart-container">
+                    <canvas id="distributionChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-8 mb-4">
+             <div class="card h-100">
+                <div class="card-header"> Peringkat Provinsi Berdasarkan {{ component_title }} </div>
+                <div class="card-body chart-container">
+                    <canvas id="componentChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header"> Data Detail </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
+                            <thead>
+                                <tr>
+                                    <th>Peringkat</th>
+                                    <th>Provinsi</th>
+                                    <th>Skor TGM</th>
+                                    <th>{{ component_title }} (Kode)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in data %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>{{ row.provinsi }}</td>
+                                    <td>{{ row.tingkat_kegemaran_membaca }}</td>
+                                    <td>{{ row[column_name] }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+
+{% block scripts %}
+    <script>
+        const componentData = {{ data | tojson | safe }};
+        const distributionData = {{ distribution | tojson | safe }};
+        const componentColumn = "{{ column_name }}";
+        const componentLabel = "{{ component_title }}";
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    
+    <script>
+        $(document).ready(function() {
+            $('#dataTable').DataTable();
+
+            // Inisialisasi Bar Chart Peringkat
+            new Chart(document.getElementById('componentChart').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: componentData.map(p => p.provinsi),
+                    datasets: [{
+                        label: componentLabel,
+                        data: componentData.map(p => p[componentColumn]),
+                        backgroundColor: 'rgba(26, 188, 156, 0.6)'
+                    }]
+                },
+                options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, title: { display: true, text: 'Skor Komponen (Kode)' } } } }
+            });
+
+            // Inisialisasi Donut Chart Distribusi
+            new Chart(document.getElementById('distributionChart').getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: distributionData.labels.map(label => `Kategori Kode ${label}`),
+                    datasets: [{
+                        label: 'Jumlah Provinsi',
+                        data: distributionData.values,
+                        backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b', '#858796'],
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        });
+    </script>
+{% endblock %}

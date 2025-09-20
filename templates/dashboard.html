@@ -1,0 +1,121 @@
+{% extends 'layout_admin_simple.html' %}
+
+{% block title %}Dashboard Analisis{% endblock %}
+
+{% block head_css %}
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+    <style>
+        .chart-container {
+            position: relative;
+            height: 70vh;
+        }
+        .profile-chart-container {
+            position: relative;
+            height: 50vh;
+        }
+    </style>
+{% endblock %}
+
+
+{% block content %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <h1 class="display-6">Dashboard Kegemaran Membaca Indonesia 2024</h1>
+            <p class="text-muted">Analisis data kegemaran membaca dan akses internet per provinsi.</p>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card h-100 kpi-card"> <div class="card-body d-flex flex-column justify-content-center"> <div class="value">{{ kpi.avg_score | default('N/A') }}</div> <div class="label">Rata-Rata Nasional</div> </div> </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card h-100 kpi-card"> <div class="card-body d-flex flex-column justify-content-center"> <div class="value text-success">{{ kpi.highest_province.provinsi | default('N/A') }}</div> <div class="label">Skor Tertinggi ({{ kpi.highest_province.tingkat_kegemaran_membaca | default('-') }})</div> </div> </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card h-100 kpi-card"> <div class="card-body d-flex flex-column justify-content-center"> <div class="value text-danger">{{ kpi.lowest_province.provinsi | default('N/A') }}</div> <div class="label">Skor Terendah ({{ kpi.lowest_province.tingkat_kegemaran_membaca | default('-') }})</div> </div> </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card h-100 kpi-card"> <div class="card-body d-flex flex-column justify-content-center"> <div class="value">{{ kpi.total_provinces | default('0') }}</div> <div class="label">Total Provinsi</div> </div> </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <ul class="nav nav-tabs card-header-tabs" id="myTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="ranking-tab" data-bs-toggle="tab" data-bs-target="#ranking" type="button" role="tab" aria-controls="ranking" aria-selected="true">Peringkat & Perbandingan</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="profile-tab" data-bs-toggle="tab" data-bs-target="#profile" type="button" role="tab" aria-controls="profile" aria-selected="false">Profil Detail Provinsi</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="data-tab" data-bs-toggle="tab" data-bs-target="#data" type="button" role="tab" aria-controls="data" aria-selected="false">Data Mentah</button>
+                </li>
+            </ul>
+        </div>
+        <div class="card-body">
+            <div class="tab-content" id="myTabContent">
+                <div class="tab-pane fade show active" id="ranking" role="tabpanel" aria-labelledby="ranking-tab">
+                    <h5 class="card-title">Peringkat Provinsi Berdasarkan Skor TGM</h5>
+                    <p class="card-text">Visualisasi perbandingan skor tingkat kegemaran membaca di seluruh provinsi Indonesia, diurutkan dari yang tertinggi.</p>
+                    <div class="chart-container">
+                        <canvas id="rankingChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="profile" role="tabpanel" aria-labelledby="profile-tab">
+                    <h5 class="card-title">Profil Detail per Provinsi</h5>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label for="provinceSelect" class="form-label">Pilih Provinsi:</label>
+                            <select class="form-select" id="provinceSelect"></select>
+                            <hr>
+                            <h6>Penjelasan Skor:</h6>
+                            <p>Grafik di sebelah kanan menunjukkan komposisi skor untuk provinsi yang dipilih. Semakin lebar area pada suatu sumbu, semakin tinggi nilai untuk kategori tersebut.</p>
+                            <div id="provinceDetails">
+                                </div>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="profile-chart-container">
+                                <canvas id="profileChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="data" role="tabpanel" aria-labelledby="data-tab">
+                     <div class="table-responsive">
+                        <table class="table table-bordered" id="dataTable" width="100%" cellspacing="0">
+                            <thead>
+                                <tr>
+                                    <th>Provinsi</th><th>Skor TGM</th><th>Frekuensi Membaca (Kode)</th><th>Durasi Membaca (Kode)</th><th>Jumlah Buku (Kode)</th><th>Frekuensi Internet (Kode)</th><th>Durasi Internet (Kode)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in all_data %}
+                                <tr>
+                                    <td>{{ row.provinsi }}</td><td>{{ row.tingkat_kegemaran_membaca }}</td><td>{{ row.frekuensi_membaca_kode }}</td><td>{{ row.durasi_membaca_kode }}</td><td>{{ row.jumlah_buku_dibaca_kode }}</td><td>{{ row.frekuensi_akses_internet_kode }}</td><td>{{ row.durasi_akses_internet_kode }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+
+{% block scripts %}
+    <script> const provincialData = {{ all_data | tojson | safe }}; </script>
+
+    <script src="https://code.jquery.com/jquery-3.7.0.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% endblock %}
